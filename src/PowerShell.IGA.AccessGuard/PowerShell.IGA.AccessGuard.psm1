@@ -4,8 +4,8 @@
 # Version: 1.0.0
 
 # Ensure module imports functions dynamically
-$PublicFunctions = Get-ChildItem -Path $PSScriptRoot\public\*.ps1 -ErrorAction SilentlyContinue
-$PrivateFunctions = Get-ChildItem -Path $PSScriptRoot\private\*.ps1 -ErrorAction SilentlyContinue
+$PublicFunctions = Get-ChildItem -Path $PSScriptRoot\Public\*.ps1 -ErrorAction Stop
+$PrivateFunctions = Get-ChildItem -Path $PSScriptRoot\Private\*.ps1 -ErrorAction Stop
 
 foreach ($Function in @($PublicFunctions)) {
     try {

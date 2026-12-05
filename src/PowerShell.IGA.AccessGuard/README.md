@@ -6,6 +6,7 @@ For detailed documentation, function parameters, and usage examples, please refe
 
 ## Module Public Functions
 
+- `Connect-AzRoleAccessGuard` — Check Microsoft Graph token acquisition using the existing Az session (including pipeline service connections), or use `-Interactive` to sign in locally. See the [authentication examples](../../README.md#connect-to-azure-and-microsoft-graph).
 - `Export-AzRoleAccessGuard` — Export Azure RBAC baseline snapshot (JSON, HTML, CSV, or AVM-based Bicep).
 - `Invoke-AzRoleAccessGuardDrifft` — Compare live Azure state against baseline reference and report drift.
 - `Compare-AzRoleAccessGuardExport` — Compare a full export file against a baseline export file and report differences (no Azure calls).

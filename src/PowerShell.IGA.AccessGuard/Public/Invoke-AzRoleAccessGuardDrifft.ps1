@@ -9,8 +9,6 @@
 # change of functions
 # Add Private function to get role assignments for MG and Subscription
 
-#Requires –Modules Az
-
 function Invoke-AzRoleAccessGuardDrifft {
     <#
     .SYNOPSIS

@@ -1,0 +1,71 @@
+name: Test and publish PowerShell module
+
+on:
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate and import module
+        run: |
+          $manifest = '.\src\PowerShell.IGA.AccessGuard\PowerShell.IGA.AccessGuard.psd1'
+          foreach ($name in (Import-PowerShellDataFile $manifest).RequiredModules) {
+            if (-not (Get-Module -ListAvailable -Name $name)) {
+              Install-PSResource -Name $name -Repository PSGallery -Scope CurrentUser -TrustRepository -ErrorAction Stop
+            }
+          }
+          Test-ModuleManifest -Path $manifest -ErrorAction Stop
+          Import-Module $manifest -ErrorAction Stop
+
+      - name: Run Pester tests
+        run: |
+          $version = '5.7.1'
+          if (-not (Get-Module -ListAvailable Pester | Where-Object Version -eq $version)) {
+            Install-PSResource Pester -Version $version -Repository PSGallery -Scope CurrentUser -TrustRepository -ErrorAction Stop
+          }
+          Import-Module Pester -RequiredVersion $version -ErrorAction Stop
+          $result = Invoke-Pester -Path .\tests -PassThru
+          if ($result.Result -ne 'Passed' -or $result.PassedCount -eq 0) {
+            throw 'The module test suite did not pass.'
+          }
+
+  publish:
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: test
+    runs-on: windows-latest
+    environment: powershell-gallery
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Publish release to PowerShell Gallery
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:PSGALLERY_API_KEY)) {
+            throw 'Configure the PSGALLERY_API_KEY GitHub Actions secret before publishing.'
+          }
+          $module = '.\src\PowerShell.IGA.AccessGuard'
+          $data = Import-PowerShellDataFile "$module\PowerShell.IGA.AccessGuard.psd1"
+          $version = $data.ModuleVersion
+          if ($data.PrivateData.PSData.Prerelease) { $version += "-$($data.PrivateData.PSData.Prerelease)" }
+          if ($env:GITHUB_REF_NAME -cnotin @($version, "v$version")) {
+            throw "Release tag '$env:GITHUB_REF_NAME' does not match module version '$version'."
+          }
+          Publish-PSResource -Path $module -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY -ErrorAction Stop

@@ -50,6 +50,78 @@ Install-Module -Name PowerShell.IGA.AccessGuard -Repository PSGallery -Scope Cur
 Import-Module -Name PowerShell.IGA.AccessGuard
 ```
 
+## CI and PowerShell Gallery releases
+
+Pull requests targeting `main` validate the module manifest, import the module, and run the
+Pester suite. They do not publish. To make the test job a merge requirement, select it in the
+branch protection rule for `main`.
+
+To publish, create a GitHub Actions environment named `powershell-gallery` and add an
+**environment secret** named `PSGALLERY_API_KEY` containing a Gallery API key scoped to
+publish this module. Do not use a plain repository variable. Update the module manifest to an
+unpublished version, merge it, and publish a GitHub release from that commit with a matching
+tag (for example, `v1.0.1` for version `1.0.1`). The workflow tests the tagged commit again
+before publishing. Only the publish step receives the key as an environment variable.
+
+## Connect to Azure and Microsoft Graph
+
+For local use, run `Connect-AzRoleAccessGuard -Interactive`. It signs in using
+`Connect-AzAccount -AuthScope MicrosoftGraphEndpointResourceId`. If you have already
+signed in (including with a specific tenant, subscription, or Azure cloud), run
+`Connect-AzRoleAccessGuard` without arguments. It requests a Microsoft Graph token
+for the current Az tenant without reconnecting, changing subscriptions, or returning the token.
+Existing AccessGuard commands continue to use the current Az context; importing the module does not sign in.
+
+For automation, configure **workload identity federation** and let the platform perform the sign-in.
+Grant the identity Azure RBAC access at the scopes it must report on, and admin-consent the
+Microsoft Graph **application** permissions needed for the directory objects it must read.
+Obtaining a Graph token does not grant those permissions. Verify directory visibility before
+using orphan cleanup: missing principal details can also reflect insufficient directory access.
+
+**GitHub Actions:** configure a federated credential for the repository/branch or environment.
+The following steps assume the AccessGuard module is already installed on the runner.
+
+```yaml
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+      - uses: azure/powershell@v2
+        with:
+          azPSVersion: latest
+          inlineScript: |
+            Import-Module PowerShell.IGA.AccessGuard -ErrorAction Stop
+            Connect-AzRoleAccessGuard
+            Export-AzRoleAccessGuard -OutputPath ./baseline
+```
+
+**Azure DevOps:** authorize the pipeline to use an Azure Resource Manager service connection
+(prefer workload identity federation). Run AccessGuard **inside** the authenticated
+`AzurePowerShell@5` task, not in a subsequent plain `pwsh` task. Install the module on the agent first.
+
+```yaml
+steps:
+- task: AzurePowerShell@5
+  inputs:
+    azureSubscription: 'your-arm-service-connection'
+    ScriptType: InlineScript
+    Inline: |
+      Import-Module PowerShell.IGA.AccessGuard -ErrorAction Stop
+      Connect-AzRoleAccessGuard
+      Export-AzRoleAccessGuard -OutputPath ./baseline
+    azurePowerShellVersion: LatestVersion
+    pwsh: true
+```
+
 ---
 
 ## 🛠️ Exported Functions

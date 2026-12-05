@@ -36,6 +36,7 @@
     FunctionsToExport = @(
         'Clear-AzRoleOrphaned',
         'Compare-AzRoleAccessGuardExport',
+        'Connect-AzRoleAccessGuard',
         'Export-AzRoleAccessGuard',
         'Invoke-AzRoleAccessGuardDrifft',
         'Update-AzRoleAccessGuard'
