@@ -34,10 +34,12 @@ function ConvertTo-RoleAssignmentDocument {
                         SignInName         = $assigment.SignInName
                         ObjectId           = $assigment.ObjectId
                         RoleDefinitionName = $assigment.RoleDefinitionName
+                        AssignmentType     = if ($assigment.AssignmentType) { $assigment.AssignmentType } else { 'Active' }
                         Ensure             = 'Present'
                         DisplayName        = $assigment.DisplayName
                         Scope              = $ScopeType
                         ScopeId            = $scope_id
+                        AssignmentScope    = $assigment.Scope
                         Inherited          = $assigment.Inherited
                         InheritedFrom      = $assigment.InheritedFrom
                     }

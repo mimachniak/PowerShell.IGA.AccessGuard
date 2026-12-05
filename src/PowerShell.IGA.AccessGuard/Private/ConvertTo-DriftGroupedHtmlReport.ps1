@@ -40,7 +40,7 @@ function ConvertTo-DriftGroupedHtmlReport {
 
         if (-not $Entries -or $Entries.Count -eq 0) { return '<p><em>No changes.</em></p>' }
 
-        $columns = 'Status', 'SuggestedAction', 'Scope', 'DisplayName', 'SignInName', 'ObjectId', 'ObjectType', 'RoleDefinitionName'
+        $columns = 'Status', 'SuggestedAction', 'Scope', 'DisplayName', 'SignInName', 'ObjectId', 'ObjectType', 'RoleDefinitionName', 'AssignmentType'
         $sb = New-Object System.Text.StringBuilder
         [void]$sb.Append('<table><thead><tr>')
         foreach ($column in $columns) { [void]$sb.Append("<th>$([System.Net.WebUtility]::HtmlEncode($column))</th>") }
@@ -56,7 +56,7 @@ function ConvertTo-DriftGroupedHtmlReport {
             }
             [void]$sb.Append('<tr>')
             foreach ($column in $columns) {
-                $value = if ($column -eq 'Status') { $entry.Status } elseif ($column -eq 'SuggestedAction') { $entry.SuggestedAction } else { $assignment.$column }
+                $value = if ($column -eq 'Status') { $entry.Status } elseif ($column -eq 'SuggestedAction') { $entry.SuggestedAction } elseif ($column -eq 'AssignmentType' -and -not $assignment.AssignmentType) { 'Active' } else { $assignment.$column }
                 $cell_class = if ($column -eq 'Status') { $status_class } else { '' }
                 [void]$sb.Append("<td$cell_class>$([System.Net.WebUtility]::HtmlEncode([string]$value))</td>")
             }

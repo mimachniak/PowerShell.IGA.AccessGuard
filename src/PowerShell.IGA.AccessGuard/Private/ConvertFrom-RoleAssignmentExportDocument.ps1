@@ -54,7 +54,7 @@ function ConvertFrom-RoleAssignmentExportDocument {
             }
 
             $normalized[$section][$scope_id] = @($normalized[$section][$scope_id]) + [PSCustomObject]@{
-                Scope              = $assignment_scope
+                Scope              = if ($properties.AssignmentScope) { $properties.AssignmentScope } elseif ($properties.InheritedFrom) { $properties.InheritedFrom } else { $assignment_scope }
                 Inherited          = $properties.Inherited
                 InheritedFrom      = $properties.InheritedFrom
                 DisplayName        = $properties.DisplayName
@@ -62,6 +62,7 @@ function ConvertFrom-RoleAssignmentExportDocument {
                 ObjectId           = $properties.ObjectId
                 ObjectType         = $resource.resourceType
                 RoleDefinitionName = $properties.RoleDefinitionName
+                AssignmentType     = if ($properties.AssignmentType) { $properties.AssignmentType } else { 'Active' }
                 Ensure             = if ($properties.Ensure) { $properties.Ensure } else { 'Present' }
             }
         }

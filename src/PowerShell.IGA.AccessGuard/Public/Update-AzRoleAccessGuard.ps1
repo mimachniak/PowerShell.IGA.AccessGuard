@@ -58,9 +58,10 @@ function Update-AzRoleAccessGuard {
                     SuggestedAction = $properties.SuggestedAction
                     Ensure          = $properties.Ensure
                     Assignment      = [PSCustomObject]@{
-                        Scope              = if ($section_name -eq 'Subscription' -and -not ([string]$properties.ScopeId).StartsWith('/')) { "/subscriptions/$($properties.ScopeId)" } else { $properties.ScopeId }
+                        Scope              = if ($properties.AssignmentScope) { $properties.AssignmentScope } elseif ($properties.InheritedFrom) { $properties.InheritedFrom } elseif ($section_name -eq 'Subscription' -and -not ([string]$properties.ScopeId).StartsWith('/')) { "/subscriptions/$($properties.ScopeId)" } else { $properties.ScopeId }
                         ObjectId           = $properties.ObjectId
                         RoleDefinitionName = $properties.RoleDefinitionName
+                        AssignmentType     = $properties.AssignmentType
                     }
                 }
             }
@@ -82,6 +83,11 @@ function Update-AzRoleAccessGuard {
                 $assignment = $entry.Assignment
                 if (-not $assignment -or -not $assignment.ObjectId -or -not $assignment.RoleDefinitionName -or -not $assignment.Scope) {
                     Write-Warning "Skipping invalid $section_name drift entry at '$($scope_property.Name)'."
+                    continue
+                }
+
+                if ($assignment.AssignmentType -and $assignment.AssignmentType -ne 'Active') {
+                    Write-Warning "Skipping $($assignment.AssignmentType) role assignment for '$($assignment.ObjectId)' on '$($assignment.Scope)': automated remediation supports active assignments only."
                     continue
                 }
 

@@ -34,7 +34,7 @@ function ConvertTo-RoleAssignmentJUnitXml {
         $className = [System.Security.SecurityElement]::Escape("$($result.Section)")
 
         if ($result.Assignments.Count -gt 0) {
-            $message = ($result.Assignments | ForEach-Object { "$($_.ObjectId) ($($_.RoleDefinitionName)) on $($_.Scope)" }) -join '; '
+            $message = ($result.Assignments | ForEach-Object { "$($_.ObjectId) ($($_.RoleDefinitionName), AssignmentType: $($_.AssignmentType)) on $($_.Scope)" }) -join '; '
             $messageEscaped = [System.Security.SecurityElement]::Escape($message)
             [void]$sb.AppendLine("    <testcase classname=`"$className`" name=`"$testName`">")
             [void]$sb.AppendLine("      <failure message=`"$messageEscaped`">$messageEscaped</failure>")

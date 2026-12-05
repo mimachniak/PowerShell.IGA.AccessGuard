@@ -25,7 +25,7 @@ An Identity Governance and Administration (IGA) PowerShell module for exporting,
 
 ## 🚀 Key Features
 
-- **Snapshot Export**: Export live Azure RBAC role assignments across Management Groups and Subscriptions into JSON, HTML, CSV, or deployable AVM-based Bicep.
+- **Snapshot Export**: Export active Azure RBAC assignments and PIM eligibility schedules across Management Groups and Subscriptions into JSON, HTML, or CSV; export active assignments as deployable AVM-based Bicep.
 - **Drift Detection**: Compare current Azure access against a reference baseline snapshot and produce detailed drift reports in Terminal, JSON, HTML, CSV, or JUnit XML (ideal for CI/CD pipelines).
 - **Automated Remediation**: Reconcile detected access drift by granting missing role assignments or revoking unauthorized access.
 - **Orphaned Access Cleanup**: Identify and clean up orphaned role assignments where security principals no longer exist in Microsoft Entra ID.
@@ -36,8 +36,9 @@ An Identity Governance and Administration (IGA) PowerShell module for exporting,
 
 - **PowerShell**: 5.1 (Desktop) or PowerShell 7+ (Core)
 - **Required Modules**:
-  - `Az.Accounts` (>= 15.2)
-  - `Az.Resources` (>= 15.2)
+  - `Az.Accounts`
+  - `Az.Resources`, with `Get-AzRoleEligibilitySchedule` available.
+- The caller needs permission to read role assignments and eligibility schedules at the requested scopes.
 
 ## Installation
 
@@ -54,7 +55,9 @@ Import-Module -Name PowerShell.IGA.AccessGuard
 ## 🛠️ Exported Functions
 
 ### 1. `Export-AzRoleAccessGuard`
-Exports a snapshot of active Azure RBAC role assignments across Subscriptions and Management Groups. Bicep output uses the AVM role-assignment modules and omits orphaned principals and assignments with missing or unknown role names.
+Exports a snapshot of active Azure RBAC role assignments and PIM eligibility schedules across Subscriptions and Management Groups. JSON, HTML, and CSV include an `AssignmentType` field (`Active` or `Eligibility`). A temporarily activated PIM role can appear as an active assignment as well as an eligibility schedule. Bicep output uses the AVM role-assignment modules and omits eligibility schedules with a warning, orphaned principals, and assignments with missing or unknown role names.
+
+Eligibility schedules use Azure's expanded principal and role details when available. If the role name is missing, the module resolves it with `Get-AzRoleDefinition`; missing principal display details alone do not identify an orphan. Inherited assignments are included only with `-IncludeInherited`.
 
 #### Syntax
 ```powershell
@@ -134,6 +137,8 @@ module mod_role_assignment_sub_contributor_bbbbbbbb_bbbb_bbbb_bbbb_bbbbbbbbbbbb 
 ### 2. `Invoke-AzRoleAccessGuardDrifft`
 Compares current live Azure RBAC role assignments against a reference baseline file to identify permission drift (added, removed, or modified assignments).
 
+Active and eligibility entries are compared separately, even for the same principal, role, and scope. Older baselines without `AssignmentType` are treated as active-only, so existing eligibility schedules appear as added drift. JSON, HTML, CSV, Terminal, and JUnit reports identify the assignment type.
+
 #### Syntax
 ```powershell
 Invoke-AzRoleAccessGuardDrifft
@@ -162,7 +167,8 @@ Invoke-AzRoleAccessGuardDrifft -ReferenceFile "C:\baselines\azure-rbac-baseline.
 Bicep drift output uses the same AVM management-group (`0.1.2`) and subscription (`0.1.1`)
 modules as the full export. It includes missing baseline assignments to add. Assignments present in
 Azure but absent from the baseline require removal; because these AVM modules only create role
-assignments, those changes are excluded and reported as a warning.
+assignments, those changes are excluded and reported as a warning. Eligibility schedules are also
+excluded with a warning; the generated template must not convert eligible access into active access.
 
 #### Publish JUnit results in Azure DevOps
 
@@ -233,6 +239,8 @@ Compare-AzRoleAccessGuardExport -FullExportFile "C:\exports\full-export.json" -E
 ### 4. `Update-AzRoleAccessGuard`
 Reconciles Azure RBAC assignments by applying corrections specified in a drift report file (`output_diff.json`). Adds missing role assignments and revokes unauthorized ones.
 
+Only active assignments are remediated. Eligibility drift is reported but skipped with a warning and must be managed separately through PIM.
+
 #### Syntax
 ```powershell
 Update-AzRoleAccessGuard
@@ -261,6 +269,8 @@ Update-AzRoleAccessGuard -DriftFile "./output_diff.json" -Force
 
 ### 5. `Clear-AzRoleOrphaned`
 Identifies and optionally removes orphaned role assignments in Azure (assignments pointing to deleted or missing Entra ID principals).
+
+Eligibility schedules are included only when Azure identifies the principal type as `Unknown`; missing expanded principal details alone are not proof that a principal is deleted. Eligibility schedules are reported but not removed by `-Remove`, which warns and skips them.
 
 #### Syntax
 ```powershell

@@ -26,10 +26,12 @@ function ConvertTo-RoleAssignmentDriftDocuments {
                         SignInName         = $assignment.SignInName
                         ObjectId           = $assignment.ObjectId
                         RoleDefinitionName = $assignment.RoleDefinitionName
+                        AssignmentType     = if ($assignment.AssignmentType) { $assignment.AssignmentType } else { 'Active' }
                         Ensure             = if ($entry.Status -eq 'Removed') { 'Present' } else { 'Absent' }
                         DisplayName        = $assignment.DisplayName
                         Scope              = $section
                         ScopeId            = $scope_id
+                        AssignmentScope    = $assignment.Scope
                         Inherited          = $assignment.Inherited
                         InheritedFrom      = $assignment.InheritedFrom
                         Status             = $entry.Status

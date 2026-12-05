@@ -29,6 +29,7 @@ function New-FlatRoleAssignmentList {
                     SignInName         = $resource.properties.SignInName
                     ObjectId           = $resource.properties.ObjectId
                     RoleDefinitionName = $resource.properties.RoleDefinitionName
+                    AssignmentType     = $resource.properties.AssignmentType
                     Ensure             = $resource.properties.Ensure
                     DisplayName        = $resource.properties.DisplayName
                     Scope              = $resource.properties.Scope
@@ -55,6 +56,7 @@ function New-FlatRoleAssignmentList {
                 ObjectId           = $assigment.ObjectId
                 ObjectType         = $assigment.ObjectType
                 RoleDefinitionName = $assigment.RoleDefinitionName
+                AssignmentType     = if ($assigment.AssignmentType) { $assigment.AssignmentType } else { 'Active' }
             }
         }
     }
@@ -72,6 +74,7 @@ function New-FlatRoleAssignmentList {
                 ObjectId           = $assigment.ObjectId
                 ObjectType         = $assigment.ObjectType
                 RoleDefinitionName = $assigment.RoleDefinitionName
+                AssignmentType     = if ($assigment.AssignmentType) { $assigment.AssignmentType } else { 'Active' }
             }
         }
     }

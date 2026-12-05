@@ -25,6 +25,7 @@ function New-FlatDriftResultList {
                     ObjectId           = $entry.Assignment.ObjectId
                     ObjectType         = $entry.Assignment.ObjectType
                     RoleDefinitionName = $entry.Assignment.RoleDefinitionName
+                    AssignmentType     = if ($entry.Assignment.AssignmentType) { $entry.Assignment.AssignmentType } else { 'Active' }
                 }
             }
         }

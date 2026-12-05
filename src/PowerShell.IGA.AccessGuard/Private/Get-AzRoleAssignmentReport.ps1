@@ -31,7 +31,8 @@ function Get-AzRoleAssignmentReport {
 
         Write-Host "Exporting Role Assignments from Subscription: $($sub.Name) ($($sub.Id))"
 
-        $list_role = Get-AzRoleAssignment -Scope "/subscriptions/$($sub.Id)" -AtScope
+        $list_role = Get-AzRoleAssignment -Scope "/subscriptions/$($sub.Id)" -AtScope -ErrorAction Stop
+        $eligible_roles = Get-AzRoleEligibilitySchedule -Scope "/subscriptions/$($sub.Id)" -Filter 'atScope()' -ErrorAction Stop
 
         $role_assigments = @()
 
@@ -58,10 +59,12 @@ function Get-AzRoleAssignmentReport {
                 ObjectId = $role.ObjectId
                 ObjectType = $role.ObjectType
                 RoleDefinitionName = $role.RoleDefinitionName
+                AssignmentType = 'Active'
             }
 
         }
 
+        $role_assigments += @(ConvertFrom-RoleEligibilitySchedule -Schedules @($eligible_roles) -Scope "/subscriptions/$($sub.Id)" -IncludeInherited:$IncludeInherited -OrphanedOnly:$OrphanedOnly)
         $role_assigment_data_subscriptions[$sub.Id] = $role_assigments
         $subscription_names[$sub.Id] = $sub.Name
 
@@ -71,7 +74,8 @@ function Get-AzRoleAssignmentReport {
 
         Write-Host "Exporting Role Assignments from Management Group: $($mg.DisplayName) ($($mg.Id))"
 
-        $list_role = Get-AzRoleAssignment -Scope "$($mg.Id)" -AtScope
+        $list_role = Get-AzRoleAssignment -Scope "$($mg.Id)" -AtScope -ErrorAction Stop
+        $eligible_roles = Get-AzRoleEligibilitySchedule -Scope "$($mg.Id)" -Filter 'atScope()' -ErrorAction Stop
 
         $role_assigments = @()
 
@@ -98,10 +102,12 @@ function Get-AzRoleAssignmentReport {
                 ObjectId = $role.ObjectId
                 ObjectType = $role.ObjectType
                 RoleDefinitionName = $role.RoleDefinitionName
+                AssignmentType = 'Active'
             }
 
         }
 
+        $role_assigments += @(ConvertFrom-RoleEligibilitySchedule -Schedules @($eligible_roles) -Scope "$($mg.Id)" -IncludeInherited:$IncludeInherited -OrphanedOnly:$OrphanedOnly)
         $role_assigment_data_management_groups[$mg.Id] = $role_assigments
         $management_group_names[$mg.Id] = $mg.DisplayName
 

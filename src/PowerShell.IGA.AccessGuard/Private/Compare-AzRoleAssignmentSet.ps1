@@ -1,7 +1,7 @@
 function Compare-AzRoleAssignmentSet {
     <#
     .SYNOPSIS
-        Compares desired and current role assignment collections keyed by Scope+ObjectId+RoleDefinitionName.
+        Compares assignments by scope, principal, role and assignment type.
     #>
     [CmdletBinding()]
     param(
@@ -12,7 +12,11 @@ function Compare-AzRoleAssignmentSet {
         [object[]]$CurrentAssignments = @()
     )
 
-    $getKey = { param($assignment) "$($assignment.Scope)|$($assignment.ObjectId)|$($assignment.RoleDefinitionName)" }
+    $getKey = {
+        param($assignment)
+        $type = if ($assignment.AssignmentType) { $assignment.AssignmentType } else { 'Active' }
+        "$($assignment.Scope)|$($assignment.ObjectId)|$($assignment.RoleDefinitionName)|$type"
+    }
 
     $referenceByKey = [ordered]@{}
     foreach ($assignment in $ReferenceAssignments) {
@@ -28,10 +32,11 @@ function Compare-AzRoleAssignmentSet {
 
     foreach ($key in $currentByKey.Keys) {
         if (-not $referenceByKey.Contains($key)) {
+            $assignment = $currentByKey[$key]
             $diff += [PSCustomObject]@{
                 Status          = 'Added'
-                SuggestedAction = 'Remove role assignment'
-                Assignment      = $currentByKey[$key]
+                SuggestedAction = if ($assignment.AssignmentType -eq 'Eligibility') { 'Remove eligibility schedule manually' } else { 'Remove role assignment' }
+                Assignment      = $assignment
             }
         }
     }
@@ -44,7 +49,7 @@ function Compare-AzRoleAssignmentSet {
 
             $diff += [PSCustomObject]@{
                 Status          = 'Removed'
-                SuggestedAction = 'Add role assignment'
+                SuggestedAction = if ($referenceAssignment.AssignmentType -eq 'Eligibility') { 'Add eligibility schedule manually' } else { 'Add role assignment' }
                 Assignment      = $referenceAssignment
             }
         }

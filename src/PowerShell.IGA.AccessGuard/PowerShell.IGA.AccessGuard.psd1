@@ -4,8 +4,8 @@
 
     # required modules
     RequiredModules = @(
-        @{ ModuleName = 'Az.Resources'; ModuleVersion = '15.2' }
-        @{ ModuleName = 'Az.Accounts'; ModuleVersion = '15.2' }
+        'Az.Resources'
+        'Az.Accounts'
     )
 
     # Version number of this module.
@@ -72,6 +72,10 @@
                 - Support drifft: html, jsn, csv, junit
                 - Update Role assigment base on baseline and drifft.
                 - Add bicep export file that can be used to deploy the role assignments.
+
+            v.1.0.1 
+                - Minor fixes and improvements 
+                - PIM Role assignments
             '
 
             # Prerelease string of this module

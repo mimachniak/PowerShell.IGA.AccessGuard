@@ -32,6 +32,7 @@ function ConvertTo-DriftJUnitXml {
                 ObjectType = $objectType
                 DisplayName = $displayName
                 RoleDefinitionName = $roleName
+                AssignmentType = if ($assignment.AssignmentType) { $assignment.AssignmentType } else { 'Active' }
                 Assignment = $assignment
             }
         }
@@ -47,9 +48,9 @@ function ConvertTo-DriftJUnitXml {
 
     foreach ($failedTest in $failedTests) {
         $className = [System.Security.SecurityElement]::Escape("$($failedTest.Section) / $($failedTest.ScopeId)")
-        $testName = [System.Security.SecurityElement]::Escape("$($failedTest.RoleDefinitionName) / $($failedTest.ObjectType) / $($failedTest.DisplayName) / $($failedTest.ObjectId) / $($failedTest.Status)")
+        $testName = [System.Security.SecurityElement]::Escape("$($failedTest.RoleDefinitionName) / $($failedTest.AssignmentType) / $($failedTest.ObjectType) / $($failedTest.DisplayName) / $($failedTest.ObjectId) / $($failedTest.Status)")
 
-        $message = "Role assignment drift test failed: Scope: $($failedTest.ScopeId); $($failedTest.Status): Object ID: $($failedTest.ObjectId); Type: $($failedTest.ObjectType); DisplayName: $($failedTest.DisplayName); Role: $($failedTest.RoleDefinitionName)"
+        $message = "Role assignment drift test failed: Scope: $($failedTest.ScopeId); $($failedTest.Status): Object ID: $($failedTest.ObjectId); Type: $($failedTest.ObjectType); DisplayName: $($failedTest.DisplayName); Role: $($failedTest.RoleDefinitionName); AssignmentType: $($failedTest.AssignmentType)"
         $messageEscaped = [System.Security.SecurityElement]::Escape($message)
 
         [void]$sb.AppendLine("    <testcase classname=`"$className`" name=`"$testName`">")

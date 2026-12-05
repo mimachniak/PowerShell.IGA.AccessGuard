@@ -34,6 +34,10 @@ function ConvertTo-RoleAssignmentBicep {
             $assignments = @($scope_collection.ScopeData[$recorded_scope_id] | Sort-Object ObjectId, RoleDefinitionName)
 
             foreach ($assignment in $assignments) {
+                if ($assignment.AssignmentType -and $assignment.AssignmentType -ne 'Active') {
+                    Write-Warning "Skipping $($assignment.AssignmentType) role assignment for '$($assignment.ObjectId)' on '$($assignment.Scope)': Bicep output supports active assignments only."
+                    continue
+                }
                 $principal_id = [string]$assignment.ObjectId
                 $principal_type = [string]$assignment.ObjectType
                 $role_name = [string]$assignment.RoleDefinitionName

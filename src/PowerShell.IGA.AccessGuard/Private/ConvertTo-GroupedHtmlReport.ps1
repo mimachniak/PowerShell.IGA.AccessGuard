@@ -117,6 +117,7 @@ function ConvertTo-GroupedHtmlReport {
                     SignInName         = $resource.properties.SignInName
                     ObjectId           = $resource.properties.ObjectId
                     RoleDefinitionName = $resource.properties.RoleDefinitionName
+                    AssignmentType     = $resource.properties.AssignmentType
                     Ensure             = $resource.properties.Ensure
                     Scope              = $resource.properties.Scope
                     ScopeId            = $resource.properties.ScopeId

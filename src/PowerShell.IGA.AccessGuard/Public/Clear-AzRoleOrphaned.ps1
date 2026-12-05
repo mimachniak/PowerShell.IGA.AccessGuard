@@ -67,6 +67,11 @@ $all_orphaned = @($role_assigment_data_subscriptions.Values) + @($role_assigment
 
 foreach ($role_assigment in $all_orphaned) {
 
+    if ($role_assigment.AssignmentType -ne 'Active') {
+        Write-Warning "Skipping orphaned $($role_assigment.AssignmentType) role assignment for '$($role_assigment.ObjectId)' on '$($role_assigment.Scope)': automated removal supports active assignments only."
+        continue
+    }
+
     $target = "$($role_assigment.ObjectId) on $($role_assigment.Scope) ($($role_assigment.RoleDefinitionName))"
 
     if ($PSCmdlet.ShouldProcess($target, "Remove orphaned role assignment")) {
