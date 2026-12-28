@@ -1,4 +1,11 @@
 function ConvertFrom-RoleEligibilitySchedule {
+    <#
+    .SYNOPSIS
+        Converts PIM eligibility schedules for a scope into AccessGuard role assignment objects.
+    .DESCRIPTION
+        Skips schedules defined below the scope, and inherited ones unless -IncludeInherited is set.
+        With -OrphanedOnly, returns only direct schedules whose principal type is Unknown.
+    #>
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
