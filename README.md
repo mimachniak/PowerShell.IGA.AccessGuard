@@ -29,6 +29,7 @@ An Identity Governance and Administration (IGA) PowerShell module for exporting,
 ## 🚀 Key Features
 
 - **Snapshot Export**: Export active Azure RBAC assignments and PIM eligibility schedules across Management Groups and Subscriptions into JSON, HTML, or CSV; export active assignments as deployable AVM-based Bicep.
+- **Light and Dark HTML Reports**: Snapshot, drift, comparison, and orphaned assignment HTML reports include a button to switch between light and dark mode. The browser remembers the choice where local storage is available.
 - **Drift Detection**: Compare current Azure access against a reference baseline snapshot and produce detailed drift reports in Terminal, JSON, HTML, CSV, or JUnit XML (ideal for CI/CD pipelines).
 - **Automated Remediation**: Reconcile detected access drift by granting missing role assignments or revoking unauthorized access.
 - **Orphaned Access Cleanup**: Identify and clean up orphaned role assignments where security principals no longer exist in Microsoft Entra ID.

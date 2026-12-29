@@ -59,6 +59,14 @@ Describe 'PIM eligibility reports' {
         $warnings -join ' ' | Should -Match 'Graph token check skipped'
     }
 
+    It 'adds the light/dark mode switch to snapshot and drift HTML reports' {
+        $drift = [ordered]@{ ManagementGroup = [ordered]@{}; Subscription = [ordered]@{} }
+        foreach ($html in (ConvertTo-GroupedHtmlReport -Title 'Test'), (ConvertTo-DriftGroupedHtmlReport -Title 'Test' -DriftResult $drift)) {
+            $html | Should -Match 'html\.dark body'
+            $html | Should -Match '<body><button type="button" id="theme-toggle">'
+        }
+    }
+
     It 'collects active and direct eligibility records and excludes inherited and child scopes' {
         $report = Get-AzRoleAssignmentReport -SubscriptionOnly
         $report.Subscriptions['sub1'].Count | Should -Be 2
