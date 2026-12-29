@@ -6,12 +6,13 @@ For detailed documentation, function parameters, and usage examples, please refe
 
 ## Module Public Functions
 
-- `Connect-AzRoleAccessGuard` — Check Microsoft Graph token acquisition using the existing Az session (including pipeline service connections), or use `-Interactive` to sign in locally. See the [authentication examples](../../README.md#connect-to-azure-and-microsoft-graph).
 - `Export-AzRoleAccessGuard` — Export Azure RBAC baseline snapshot, including PIM eligibility schedules (JSON, HTML, CSV, or AVM-based Bicep for active assignments only).
 - `Invoke-AzRoleAccessGuardDrifft` — Compare live Azure state against baseline reference and report drift.
 - `Compare-AzRoleAccessGuardExport` — Compare a full export file against a baseline export file and report differences (no Azure calls).
 - `Update-AzRoleAccessGuard` — Reconcile Azure RBAC assignments to state declared in drift report.
 - `Clear-AzRoleOrphaned` — Discover and remove orphaned role assignments for deleted principals.
+
+Commands that read role assignments from Azure first check the Microsoft Graph token. See [Connect to Azure and Microsoft Graph](../../README.md#connect-to-azure-and-microsoft-graph).
 
 ## Publish JUnit Drift Results in Azure DevOps
 

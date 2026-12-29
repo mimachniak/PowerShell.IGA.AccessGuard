@@ -16,8 +16,18 @@ function Get-AzRoleAssignmentReport {
         [switch]$ManagementGroupOnly,
 
         # Include role assignments inherited from a parent scope. Default only returns assignments defined directly at scope.
-        [switch]$IncludeInherited
+        [switch]$IncludeInherited,
+
+        # Do not check for a Microsoft Graph token before reading role assignments.
+        [switch]$SkipGraphTokenCheck
     )
+
+    if ($SkipGraphTokenCheck) {
+        Write-Warning "Graph token check skipped. Principals that cannot be resolved may be treated as orphaned."
+    }
+    else {
+        Confirm-AzGraphToken
+    }
 
     $list_subscriptions = if ($ManagementGroupOnly) { @() } else { Get-AzSubscription | Where-Object { $_.State -ne "Disabled" } }
     $list_managementgroups = if ($SubscriptionOnly) { @() } else { Get-AzManagementGroup }

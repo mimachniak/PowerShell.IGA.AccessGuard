@@ -25,10 +25,13 @@ function Export-AzRoleAccessGuard {
         [switch]$ManagementGroupOnly,
 
         # Include role assignments inherited from a parent scope. Default only exports assignments defined directly at scope.
-        [switch]$IncludeInherited
+        [switch]$IncludeInherited,
+
+        # Do not check for a Microsoft Graph token, for example when one cannot be acquired even after signing in again.
+        [switch]$SkipGraphTokenCheck
     )
 
-$report = Get-AzRoleAssignmentReport -SubscriptionOnly:$SubscriptionOnly -ManagementGroupOnly:$ManagementGroupOnly -IncludeInherited:$IncludeInherited
+$report = Get-AzRoleAssignmentReport -SubscriptionOnly:$SubscriptionOnly -ManagementGroupOnly:$ManagementGroupOnly -IncludeInherited:$IncludeInherited -SkipGraphTokenCheck:$SkipGraphTokenCheck
 $role_assigment_data_subscriptions = $report.Subscriptions
 $role_assigment_data_management_groups = $report.ManagementGroups
 

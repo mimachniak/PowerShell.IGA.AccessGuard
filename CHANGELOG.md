@@ -5,7 +5,8 @@
 
 ### Added
 
-- `Connect-AzRoleAccessGuard` function: checks Microsoft Graph token acquisition for the current Az context (including pipeline service connections), or signs in locally with `-Interactive`.
+- Microsoft Graph token check before export, drift detection and orphaned assignment reports, reconnecting with `Connect-AzAccount -AuthScope MicrosoftGraphEndpointResourceId` if it fails.
+- `-SkipGraphTokenCheck` switch on `Export-AzRoleAccessGuard`, `Invoke-AzRoleAccessGuardDrifft` and `Clear-AzRoleOrphaned` to run without that check.
 - PIM eligibility schedules in export, drift detection and orphaned assignment reports.
 - `AssignmentType` field (`Active` or `Eligibility`) in JSON, HTML, CSV, Terminal and JUnit reports.
 - `AssignmentScope` field in JSON export and drift documents to keep the source scope of inherited assignments.

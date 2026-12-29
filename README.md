@@ -17,13 +17,12 @@ An Identity Governance and Administration (IGA) PowerShell module for exporting,
 - [CI and PowerShell Gallery releases](#ci-and-powershell-gallery-releases)
 - [Connect to Azure and Microsoft Graph](#connect-to-azure-and-microsoft-graph)
 - [Exported Functions](#-exported-functions)
-- [Connect-AzRoleAccessGuard](#1-connect-azroleaccessguard)
-- [Export-AzRoleAccessGuard](#2-export-azroleaccessguard)
-- [Invoke-AzRoleAccessGuardDrifft](#3-invoke-azroleaccessguarddrifft)
+- [Export-AzRoleAccessGuard](#1-export-azroleaccessguard)
+- [Invoke-AzRoleAccessGuardDrifft](#2-invoke-azroleaccessguarddrifft)
 - [Publish JUnit results in Azure DevOps](#publish-junit-results-in-azure-devops)
-- [Compare-AzRoleAccessGuardExport](#4-compare-azroleaccessguardexport)
-- [Update-AzRoleAccessGuard](#5-update-azroleaccessguard)
-- [Clear-AzRoleOrphaned](#6-clear-azroleorphaned)
+- [Compare-AzRoleAccessGuardExport](#3-compare-azroleaccessguardexport)
+- [Update-AzRoleAccessGuard](#4-update-azroleaccessguard)
+- [Clear-AzRoleOrphaned](#5-clear-azroleorphaned)
 - [Governance Workflow Example](#-governance-workflow-example)
 - [Changelog](CHANGELOG.md)
 
@@ -69,12 +68,21 @@ before publishing. Only the publish step receives the key as an environment vari
 
 ## Connect to Azure and Microsoft Graph
 
-For local use, run `Connect-AzRoleAccessGuard -Interactive`. It signs in using
-`Connect-AzAccount -AuthScope MicrosoftGraphEndpointResourceId`. If you have already
-signed in (including with a specific tenant, subscription, or Azure cloud), run
-`Connect-AzRoleAccessGuard` without arguments. It requests a Microsoft Graph token
-for the current Az tenant without reconnecting, changing subscriptions, or returning the token.
-Existing AccessGuard commands continue to use the current Az context; importing the module does not sign in.
+`Export-AzRoleAccessGuard`, `Invoke-AzRoleAccessGuardDrifft`, and `Clear-AzRoleOrphaned`
+check that a Microsoft Graph token can be acquired before reading role assignments. If it
+cannot, they sign in again with `Connect-AzAccount -AuthScope MicrosoftGraphEndpointResourceId`,
+keeping the tenant and Azure cloud of the current Az context, and stop if a token is still
+unavailable. Importing the module does not sign in.
+
+If a token cannot be acquired even after signing in, add `-SkipGraphTokenCheck` to run without
+the check. The command then warns, because principals that cannot be resolved may be treated as
+orphaned: exports and drift reports can omit them, and `Clear-AzRoleOrphaned` can list valid
+assignments. Review that list before using `-Remove`.
+
+For local use, you can sign in beforehand with
+`Connect-AzAccount -AuthScope MicrosoftGraphEndpointResourceId`, adding `-Tenant` to select a
+specific tenant. In pipelines, authenticate before running AccessGuard, because the reconnect
+requires an interactive sign-in.
 
 For automation, configure **workload identity federation** and let the platform perform the sign-in.
 Grant the identity Azure RBAC access at the scopes it must report on, and admin-consent the
@@ -104,7 +112,6 @@ jobs:
           azPSVersion: latest
           inlineScript: |
             Import-Module PowerShell.IGA.AccessGuard -ErrorAction Stop
-            Connect-AzRoleAccessGuard
             Export-AzRoleAccessGuard -OutputPath ./baseline
 ```
 
@@ -120,7 +127,6 @@ steps:
     ScriptType: InlineScript
     Inline: |
       Import-Module PowerShell.IGA.AccessGuard -ErrorAction Stop
-      Connect-AzRoleAccessGuard
       Export-AzRoleAccessGuard -OutputPath ./baseline
     azurePowerShellVersion: LatestVersion
     pwsh: true
@@ -130,30 +136,7 @@ steps:
 
 ## 🛠️ Exported Functions
 
-### 1. `Connect-AzRoleAccessGuard`
-Checks that a Microsoft Graph token can be acquired for the current Az context. With `-Interactive`, it first signs in with `Connect-AzAccount` for the current PowerShell process. The function returns no output and throws if there is no authenticated Az context or the token cannot be acquired. See [Connect to Azure and Microsoft Graph](#connect-to-azure-and-microsoft-graph) for required permissions and pipeline setup.
-
-#### Syntax
-```powershell
-Connect-AzRoleAccessGuard
-    [-Interactive]
-```
-
-#### Parameters
-- `-Interactive`: Sign in interactively before checking the token. Use it for local sessions only; omit it in pipelines.
-
-#### Examples
-```powershell
-# Sign in locally
-Connect-AzRoleAccessGuard -Interactive
-
-# Reuse an existing Az session or pipeline service connection
-Connect-AzRoleAccessGuard
-```
-
----
-
-### 2. `Export-AzRoleAccessGuard`
+### 1. `Export-AzRoleAccessGuard`
 Exports a snapshot of active Azure RBAC role assignments and PIM eligibility schedules across Subscriptions and Management Groups. JSON, HTML, and CSV include an `AssignmentType` field (`Active` or `Eligibility`). A temporarily activated PIM role can appear as an active assignment as well as an eligibility schedule. Bicep output uses the AVM role-assignment modules and omits eligibility schedules with a warning, orphaned principals, and assignments with missing or unknown role names.
 
 Eligibility schedules use Azure's expanded principal and role details when available. If the role name is missing, the module resolves it with `Get-AzRoleDefinition`; missing principal display details alone do not identify an orphan. Inherited assignments are included only with `-IncludeInherited`.
@@ -166,6 +149,7 @@ Export-AzRoleAccessGuard
     [-SubscriptionOnly]
     [-ManagementGroupOnly]
     [-IncludeInherited]
+    [-SkipGraphTokenCheck]
 ```
 
 #### Parameters
@@ -174,6 +158,7 @@ Export-AzRoleAccessGuard
 - `-SubscriptionOnly`: Export role assignments for Subscriptions only.
 - `-ManagementGroupOnly`: Export role assignments for Management Groups only.
 - `-IncludeInherited`: Include role assignments inherited from parent scopes.
+- `-SkipGraphTokenCheck`: Run without the [Microsoft Graph token check](#connect-to-azure-and-microsoft-graph).
 
 #### Examples
 ```powershell
@@ -233,7 +218,7 @@ module mod_role_assignment_sub_contributor_bbbbbbbb_bbbb_bbbb_bbbb_bbbbbbbbbbbb 
 
 ---
 
-### 3. `Invoke-AzRoleAccessGuardDrifft`
+### 2. `Invoke-AzRoleAccessGuardDrifft`
 Compares current live Azure RBAC role assignments against a reference baseline file to identify permission drift (added, removed, or modified assignments).
 
 Active and eligibility entries are compared separately, even for the same principal, role, and scope. Older baselines without `AssignmentType` are treated as active-only, so existing eligibility schedules appear as added drift. JSON, HTML, CSV, Terminal, and JUnit reports identify the assignment type.
@@ -244,12 +229,14 @@ Invoke-AzRoleAccessGuardDrifft
     [-ReferenceFile] <String>
     [[-OutputPath] <String>]
     [[-OutputFormat] <String>]
+    [-SkipGraphTokenCheck]
 ```
 
 #### Parameters
 - `-ReferenceFile`: Path to the baseline snapshot file (JSON) generated by `Export-AzRoleAccessGuard`.
 - `-OutputPath`: Destination file path for saving the drift report without extension. Default is `output_diff` in the module folder.
 - `-OutputFormat`: Drift report output format (`Terminal`, `Json`, `Html`, `Csv`, `JUnit`, `Bicep`). Default is `Json`.
+- `-SkipGraphTokenCheck`: Run without the [Microsoft Graph token check](#connect-to-azure-and-microsoft-graph).
 
 #### Examples
 ```powershell
@@ -306,7 +293,7 @@ The published drift findings appear in the Azure DevOps Tests view:
 
 ---
 
-### 4. `Compare-AzRoleAccessGuardExport`
+### 3. `Compare-AzRoleAccessGuardExport`
 Compares two previously exported role assignment JSON files, for example a full export (`-IncludeInherited`) against a baseline export, without querying Azure.
 
 #### Syntax
@@ -335,7 +322,7 @@ Compare-AzRoleAccessGuardExport -FullExportFile "C:\exports\full-export.json" -E
 
 ---
 
-### 5. `Update-AzRoleAccessGuard`
+### 4. `Update-AzRoleAccessGuard`
 Reconciles Azure RBAC assignments by applying corrections specified in a drift report file (`output_diff.json`). Adds missing role assignments and revokes unauthorized ones.
 
 Only active assignments are remediated. Eligibility drift is reported but skipped with a warning and must be managed separately through PIM.
@@ -366,7 +353,7 @@ Update-AzRoleAccessGuard -DriftFile "./output_diff.json" -Force
 
 ---
 
-### 6. `Clear-AzRoleOrphaned`
+### 5. `Clear-AzRoleOrphaned`
 Identifies and optionally removes orphaned role assignments in Azure (assignments pointing to deleted or missing Entra ID principals).
 
 Eligibility schedules are included only when Azure identifies the principal type as `Unknown`; missing expanded principal details alone are not proof that a principal is deleted. Eligibility schedules are reported but not removed by `-Remove`, which warns and skips them.
@@ -378,6 +365,7 @@ Clear-AzRoleOrphaned
     [-GenerateReport]
     [-OutputFormat <String>]
     [-OutputPath <String>]
+    [-SkipGraphTokenCheck]
     [-WhatIf]
     [-Confirm]
 ```
@@ -387,6 +375,7 @@ Clear-AzRoleOrphaned
 - `-GenerateReport`: Exports the orphaned role assignments report file.
 - `-OutputFormat`: Format for the report (`Json`, `Html`, `Csv`, `JUnit`). Default is `Json`.
 - `-OutputPath`: Base output file path without extension. Default is `.\output_unknow`.
+- `-SkipGraphTokenCheck`: Run without the [Microsoft Graph token check](#connect-to-azure-and-microsoft-graph). Valid assignments can then appear orphaned, so review the report before using `-Remove`.
 
 #### Examples
 ```powershell

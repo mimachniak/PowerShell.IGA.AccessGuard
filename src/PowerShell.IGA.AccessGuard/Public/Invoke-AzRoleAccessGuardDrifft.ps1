@@ -24,10 +24,13 @@ function Invoke-AzRoleAccessGuardDrifft {
 
         # Output format for the drift report. 'Terminal' prints a table to the host instead of writing a file. Defaults to Json.
         [ValidateSet('Terminal', 'Json', 'Html', 'Csv', 'JUnit', 'Bicep')]
-        [string]$OutputFormat = 'Json'
+        [string]$OutputFormat = 'Json',
+
+        # Do not check for a Microsoft Graph token, for example when one cannot be acquired even after signing in again.
+        [switch]$SkipGraphTokenCheck
     )
 
-    $report = Get-AzRoleAssignmentReport
+    $report = Get-AzRoleAssignmentReport -SkipGraphTokenCheck:$SkipGraphTokenCheck
     $role_assigment_data_subscriptions = $report.Subscriptions
     $role_assigment_data_management_groups = $report.ManagementGroups
 

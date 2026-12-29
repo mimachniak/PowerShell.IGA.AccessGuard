@@ -22,10 +22,13 @@ function Clear-AzRoleOrphaned {
         [string]$OutputFormat = 'Json',
 
         # Report file path without extension; the correct extension is appended based on -OutputFormat (ignored for 'Terminal').
-        [string]$OutputPath = ".\output_unknow"
+        [string]$OutputPath = ".\output_unknow",
+
+        # Do not check for a Microsoft Graph token. Use with care together with -Remove.
+        [switch]$SkipGraphTokenCheck
     )
 
-$report = Get-AzRoleAssignmentReport -OrphanedOnly
+$report = Get-AzRoleAssignmentReport -OrphanedOnly -SkipGraphTokenCheck:$SkipGraphTokenCheck
 $role_assigment_data_subscriptions = $report.Subscriptions
 $role_assigment_data_management_groups = $report.ManagementGroups
 

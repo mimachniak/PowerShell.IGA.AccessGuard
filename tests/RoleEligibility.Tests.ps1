@@ -4,7 +4,10 @@ BeforeAll {
     . (Join-Path $moduleRoot 'Public\Update-AzRoleAccessGuard.ps1')
     . (Join-Path $moduleRoot 'Public\Export-AzRoleAccessGuard.ps1')
     . (Join-Path $moduleRoot 'Public\Compare-AzRoleAccessGuardExport.ps1')
+    . (Join-Path $moduleRoot 'Public\Invoke-AzRoleAccessGuardDrifft.ps1')
+    . (Join-Path $moduleRoot 'Public\Clear-AzRoleOrphaned.ps1')
 
+    function Get-AzAccessToken { [CmdletBinding()] param($ResourceTypeName) }
     function Get-AzSubscription { }
     function Get-AzManagementGroup { }
     function Get-AzRoleAssignment { param($Scope, [switch]$AtScope) }
@@ -43,6 +46,17 @@ Describe 'PIM eligibility reports' {
                 $child
             }
         }
+    }
+
+    It 'skips the Graph token check with a warning in <Command>' -ForEach @(
+        @{ Command = 'Export-AzRoleAccessGuard'; Arguments = @{ OutputPath = 'TestDrive:\skip' } }
+        @{ Command = 'Invoke-AzRoleAccessGuardDrifft'; Arguments = @{ ReferenceFile = 'TestDrive:\missing.json' } }
+        @{ Command = 'Clear-AzRoleOrphaned'; Arguments = @{} }
+    ) {
+        Mock Confirm-AzGraphToken { throw 'should not be checked' }
+        $null = & $Command @Arguments -SkipGraphTokenCheck -WarningVariable warnings -WarningAction SilentlyContinue
+        Should -Invoke Confirm-AzGraphToken -Times 0 -Exactly
+        $warnings -join ' ' | Should -Match 'Graph token check skipped'
     }
 
     It 'collects active and direct eligibility records and excludes inherited and child scopes' {
