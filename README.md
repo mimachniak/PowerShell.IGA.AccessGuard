@@ -16,6 +16,7 @@ An Identity Governance and Administration (IGA) PowerShell module for exporting,
 - [Installation](#installation)
 - [CI and PowerShell Gallery releases](#ci-and-powershell-gallery-releases)
 - [Connect to Azure and Microsoft Graph](#connect-to-azure-and-microsoft-graph)
+- [Microsoft Graph permissions for automation](#microsoft-graph-permissions-for-automation)
 - [Exported Functions](#-exported-functions)
 - [Export-AzRoleAccessGuard](#1-export-azroleaccessguard)
 - [Invoke-AzRoleAccessGuardDrifft](#2-invoke-azroleaccessguarddrifft)
@@ -44,6 +45,7 @@ An Identity Governance and Administration (IGA) PowerShell module for exporting,
   - `Az.Accounts`
   - `Az.Resources`, with `Get-AzRoleEligibilitySchedule` available.
 - The caller needs permission to read role assignments and eligibility schedules at the requested scopes.
+- For automation, the service principal or managed identity also needs the Microsoft Graph `Directory.Read.All` application permission. See [Microsoft Graph permissions for automation](#microsoft-graph-permissions-for-automation).
 
 ## Installation
 
@@ -87,8 +89,8 @@ specific tenant. In pipelines, authenticate before running AccessGuard, because 
 requires an interactive sign-in.
 
 For automation, configure **workload identity federation** and let the platform perform the sign-in.
-Grant the identity Azure RBAC access at the scopes it must report on, and admin-consent the
-Microsoft Graph **application** permissions needed for the directory objects it must read.
+Grant the identity Azure RBAC access at the scopes it must report on, and the Microsoft Graph
+[`Directory.Read.All` application permission](#microsoft-graph-permissions-for-automation).
 Obtaining a Graph token does not grant those permissions. Verify directory visibility before
 using orphan cleanup: missing principal details can also reflect insufficient directory access.
 
@@ -132,6 +134,37 @@ steps:
       Export-AzRoleAccessGuard -OutputPath ./baseline
     azurePowerShellVersion: LatestVersion
     pwsh: true
+```
+
+### Microsoft Graph permissions for automation
+
+A service principal (including the one behind an Azure DevOps service connection or GitHub
+federated credential) or a managed identity needs this permission to resolve the principals in
+role assignments:
+
+| API | Permission | Type | Description | Admin consent required |
+| --- | --- | --- | --- | --- |
+| Microsoft Graph | `Directory.Read.All` | Application | Read directory data | Yes |
+
+**Service principal:** in the Microsoft Entra admin center, open **App registrations**, select the
+application, and open **API permissions**. Select **Add a permission** > **Microsoft Graph** >
+**Application permissions**, add `Directory.Read.All`, then select **Grant admin consent**. The
+permission status must show as granted:
+
+![Microsoft Graph Directory.Read.All application permission with admin consent granted](image/entra-permisions-for-ado-connection.png)
+
+**Managed identity:** the portal has no **API permissions** page for managed identities, so assign
+the permission with the `Microsoft.Graph.Applications` PowerShell module. Sign in with an account
+that can grant Microsoft Graph application permissions, such as a Privileged Role Administrator.
+
+```powershell
+Connect-MgGraph -Scopes 'Application.Read.All', 'AppRoleAssignment.ReadWrite.All'
+
+$identityId = '<managed-identity-object-id>'
+$graph = Get-MgServicePrincipal -Filter "appId eq '00000003-0000-0000-c000-000000000000'"
+$role = $graph.AppRoles | Where-Object { $_.Value -eq 'Directory.Read.All' -and $_.AllowedMemberTypes -contains 'Application' }
+
+New-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $identityId -PrincipalId $identityId -ResourceId $graph.Id -AppRoleId $role.Id
 ```
 
 ---
