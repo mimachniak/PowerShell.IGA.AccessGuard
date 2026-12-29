@@ -8,6 +8,8 @@
 - Microsoft Graph token check before export, drift detection and orphaned assignment reports, reconnecting with `Connect-AzAccount -AuthScope MicrosoftGraphEndpointResourceId` if it fails.
 - `-SkipGraphTokenCheck` switch on `Export-AzRoleAccessGuard`, `Invoke-AzRoleAccessGuardDrifft` and `Clear-AzRoleOrphaned` to run without that check.
 - Light/dark mode switch in HTML reports.
+- Scope filter in HTML reports by Management Group or Subscription type, name or ID.
+- `ScopeName` field in JSON exports, so comparison HTML reports can show and filter by scope name.
 - PIM eligibility schedules in export, drift detection and orphaned assignment reports.
 - `AssignmentType` field (`Active` or `Eligibility`) in JSON, HTML, CSV, Terminal and JUnit reports.
 - `AssignmentScope` field in JSON export and drift documents to keep the source scope of inherited assignments.

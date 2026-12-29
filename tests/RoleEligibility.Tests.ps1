@@ -61,9 +61,20 @@ Describe 'PIM eligibility reports' {
 
     It 'adds the light/dark mode switch to snapshot and drift HTML reports' {
         $drift = [ordered]@{ ManagementGroup = [ordered]@{}; Subscription = [ordered]@{} }
-        foreach ($html in (ConvertTo-GroupedHtmlReport -Title 'Test'), (ConvertTo-DriftGroupedHtmlReport -Title 'Test' -DriftResult $drift)) {
+        $document = [PSCustomObject]@{ displayName = 'Subscriptions'; resources = @() }
+        foreach ($html in (ConvertTo-GroupedHtmlReport -Title 'Test' -Documents $document), (ConvertTo-DriftGroupedHtmlReport -Title 'Test' -DriftResult $drift)) {
             $html | Should -Match 'html\.dark body'
             $html | Should -Match '<body><button type="button" id="theme-toggle">'
+        }
+    }
+
+    It 'adds the scope filter and marks scope sections in snapshot and drift HTML reports' {
+        $report = Get-AzRoleAssignmentReport
+        $drift = [ordered]@{ ManagementGroup = [ordered]@{}; Subscription = [ordered]@{} }
+        foreach ($html in (ConvertTo-GroupedHtmlReport -Title 'Test' -Documents $report.Documents), (ConvertTo-DriftGroupedHtmlReport -Title 'Test' -DriftResult $drift)) {
+            $html | Should -Match 'id="scope-search"'
+            $html | Should -Match "<section data-scope-type='ManagementGroup'><h2>"
+            $html | Should -Match "<section data-scope-type='Subscription'><h2>"
         }
     }
 
@@ -142,6 +153,8 @@ Describe 'PIM eligibility reports' {
         $null = Compare-AzRoleAccessGuardExport -FullExportFile "$currentPath.json" -ExportFile "$baselinePath.json" -OutputPath $comparisonPath
         $comparison = @(Get-Content "$comparisonPath.json" -Raw | ConvertFrom-Json)
         $comparison[1].resources[0].properties.AssignmentType | Should -Be 'Eligibility'
+        $null = Compare-AzRoleAccessGuardExport -FullExportFile "$currentPath.json" -ExportFile "$baselinePath.json" -OutputFormat Html -OutputPath $comparisonPath
+        "$comparisonPath.html" | Should -FileContentMatch 'sub1 \(Subscription\)'
     }
 
     It 'compares eligibility separately and treats old entries as active' {

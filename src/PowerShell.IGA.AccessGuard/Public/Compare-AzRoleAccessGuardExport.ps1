@@ -32,9 +32,17 @@ function Compare-AzRoleAccessGuardExport {
     }
 
     $full_export = Get-Content -LiteralPath $FullExportFile -Raw | ConvertFrom-Json
-    $full_export = ConvertFrom-RoleAssignmentExportDocument -ExportData $full_export
-
     $export = Get-Content -LiteralPath $ExportFile -Raw | ConvertFrom-Json
+
+    # Ids are unique across both scope types; files from older versions have no ScopeName
+    $scope_names = @{}
+    foreach ($document in @($export) + @($full_export)) {
+        foreach ($resource in @($document.resources)) {
+            if ($resource.properties.ScopeName) { $scope_names[[string]$resource.properties.ScopeId] = $resource.properties.ScopeName }
+        }
+    }
+
+    $full_export = ConvertFrom-RoleAssignmentExportDocument -ExportData $full_export
     $export = ConvertFrom-RoleAssignmentExportDocument -ExportData $export
 
     $drift_result = [ordered]@{
@@ -95,7 +103,7 @@ function Compare-AzRoleAccessGuardExport {
             Write-Host "Comparison report written to $OutputPath.json"
         }
         'Html' {
-            ConvertTo-DriftGroupedHtmlReport -Title 'Azure Role Assignment Export Comparison' -DriftResult $drift_result -GeneratedBy 'Compare-AzRoleAccessGuardExport' | Out-File -FilePath "$OutputPath.html" -Encoding utf8
+            ConvertTo-DriftGroupedHtmlReport -Title 'Azure Role Assignment Export Comparison' -DriftResult $drift_result -ManagementGroupNames $scope_names -SubscriptionNames $scope_names -GeneratedBy 'Compare-AzRoleAccessGuardExport' | Out-File -FilePath "$OutputPath.html" -Encoding utf8
             Write-Host "Comparison report written to $OutputPath.html"
         }
         'Csv' {

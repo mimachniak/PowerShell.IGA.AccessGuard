@@ -127,11 +127,11 @@ function Get-AzRoleAssignmentReport {
     $documents = @()
 
     if (-not $SubscriptionOnly) {
-        $documents += ConvertTo-RoleAssignmentDocument -DisplayName 'ManagementGroups' -ScopeType 'ManagementGroup' -ScopeData $role_assigment_data_management_groups
+        $documents += ConvertTo-RoleAssignmentDocument -DisplayName 'ManagementGroups' -ScopeType 'ManagementGroup' -ScopeData $role_assigment_data_management_groups -ScopeNames $management_group_names
     }
 
     if (-not $ManagementGroupOnly) {
-        $documents += ConvertTo-RoleAssignmentDocument -DisplayName 'Subscriptions' -ScopeType 'Subscription' -ScopeData $role_assigment_data_subscriptions
+        $documents += ConvertTo-RoleAssignmentDocument -DisplayName 'Subscriptions' -ScopeType 'Subscription' -ScopeData $role_assigment_data_subscriptions -ScopeNames $subscription_names
     }
 
     return [PSCustomObject]@{

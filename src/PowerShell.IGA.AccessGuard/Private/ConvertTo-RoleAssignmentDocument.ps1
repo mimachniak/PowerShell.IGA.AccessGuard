@@ -18,6 +18,9 @@ function ConvertTo-RoleAssignmentDocument {
         # Role assignments keyed by Management Group or Subscription id.
         [System.Collections.Specialized.OrderedDictionary]$ScopeData,
 
+        # Management Group or Subscription display names keyed by id.
+        [System.Collections.IDictionary]$ScopeNames = @{},
+
         # Optional document description.
         [string]$Description = ''
     )
@@ -39,6 +42,7 @@ function ConvertTo-RoleAssignmentDocument {
                         DisplayName        = $assigment.DisplayName
                         Scope              = $ScopeType
                         ScopeId            = $scope_id
+                        ScopeName          = $ScopeNames[$scope_id]
                         AssignmentScope    = $assigment.Scope
                         Inherited          = $assigment.Inherited
                         InheritedFrom      = $assigment.InheritedFrom
